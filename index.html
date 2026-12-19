@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💎 POLCZAT.PL – GENERATOR LOSOWAŃ VIP</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        polczat: {
+                            deep: '#030d2e',
+                            navy: '#061854',
+                            blue: '#0c2a8a',
+                            sky: '#28a9e0',
+                            cyan: '#38bdf8',
+                            accent: '#ef4444',
+                            coral: '#ff5e3a',
+                            gold: '#facc15'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Główne tło z radialnymi poświatami w stylu Polczat.pl */
+        body {
+            background-color: #030d2e;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -15%, rgba(40, 169, 224, 0.25), transparent 60%),
+                radial-gradient(circle at 12% 35%, rgba(12, 42, 138, 0.55), transparent 45%),
+                radial-gradient(circle at 88% 70%, rgba(239, 68, 68, 0.14), transparent 45%),
+                linear-gradient(180deg, #030d2e 0%, #051342 50%, #020820 100%);
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Subtelna siatka w tle */
+        .bg-grid-pattern {
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* Efekt glassmorphism */
+        .glass-card {
+            background: rgba(6, 24, 84, 0.55);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* Stylowanie paska przewijania */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(3, 13, 46, 0.7);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(40, 169, 224, 0.4);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.7);
+        }
+
+        /* Kolumny / bębny maszyny losującej */
+        .reel-window {
+            position: relative;
+            overflow: hidden;
+            height: 228px; /* 3 widoczne wiersze po 76px */
+            border-radius: 1rem;
+            background: linear-gradient(180deg, #020820 0%, #071b5e 50%, #020820 100%);
+            border: 2px solid rgba(56, 189, 248, 0.35);
+            box-shadow:
+                inset 0 22px 28px -6px rgba(2, 8, 32, 0.95),
+                inset 0 -22px 28px -6px rgba(2, 8, 32, 0.95),
+                0 0 25px rgba(40, 169, 224, 0.15);
+            transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+        }
+
+        .reel-window.active-spin {
+            border-color: rgba(56, 189, 248, 0.85);
+            box-shadow:
+                inset 0 22px 28px -6px rgba(2, 8, 32, 0.95),
+                inset 0 -22px 28px -6px rgba(2, 8, 32, 0.95),
+                0 0 35px rgba(56, 189, 248, 0.4);
+        }
+
+        .reel-window.stopped-win {
+            border-color: #facc15;
+            box-shadow:
+                inset 0 18px 24px -6px rgba(2, 8, 32, 0.85),
+                inset 0 -18px 24px -6px rgba(2, 8, 32, 0.85),
+                0 0 42px rgba(250, 204, 21, 0.45),
+                0 0 18px rgba(56, 189, 248, 0.4);
+            animation: winnerPulse 1.8s ease-in-out infinite alternate;
+        }
+
+        /* wrapper dla bębna i iskier wokół okienka */
+        .reel-shell {
+            position: relative;
+        }
+
+        /* Migoczące gwiazdki / iskry dookoła wygranego okienka */
+        .reel-sparkles {
+            position: absolute;
+            inset: -14px;
+            pointer-events: none;
+            z-index: 20;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        .reel-shell.won .reel-sparkles {
+            opacity: 1;
+        }
+        .sparkle {
+            position: absolute;
+            font-size: 1.05rem;
+            line-height: 1;
+            filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.9));
+            animation: sparkleTwinkle 1.3s ease-in-out infinite;
+        }
+        .sparkle.s1 { top: -4px; left: 10%; animation-delay: 0s; }
+        .sparkle.s2 { top: 6px; right: 8%; animation-delay: 0.25s; font-size: 1.2rem; }
+        .sparkle.s3 { bottom: 6px; left: 4%; animation-delay: 0.5s; font-size: 0.95rem; }
+        .sparkle.s4 { bottom: -4px; right: 12%; animation-delay: 0.75s; font-size: 1.15rem; }
+        .sparkle.s5 { top: 44%; left: -10px; animation-delay: 0.35s; font-size: 0.95rem; }
+        .sparkle.s6 { top: 44%; right: -10px; animation-delay: 0.6s; font-size: 0.95rem; }
+
+        @keyframes sparkleTwinkle {
+            0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.45; }
+            50% { transform: scale(1.25) rotate(18deg); opacity: 1; }
+        }
+
+        /* Animacja pop/bounce dla zwycięskiego nicku wewnątrz kolumny */
+        @keyframes winnerNickPop {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.18); }
+            65% { transform: scale(0.97); }
+            100% { transform: scale(1.06); }
+        }
+        .reel-item.winner-nick-pop {
+            color: #fef08a !important;
+            text-shadow: 0 0 22px rgba(250, 204, 21, 0.85), 0 0 10px rgba(56, 189, 248, 0.75) !important;
+            animation: winnerNickPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Złoto-błękitny pasek VIP NA 7 DNI tuż pod wylosowanym nickiem w tej samej kolumnie */
+        .reel-vip-ribbon {
+            position: absolute;
+            left: 50%;
+            bottom: 14px;
+            transform: translateX(-50%) translateY(16px) scale(0.8);
+            opacity: 0;
+            z-index: 15;
+            pointer-events: none;
+            white-space: nowrap;
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            color: #030d2e;
+            background: linear-gradient(90deg, #facc15 0%, #fef08a 45%, #38bdf8 100%);
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.65), 0 4px 12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+        .reel-window.stopped-win .reel-vip-ribbon {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0) scale(1);
+        }
+
+        /* Pulsujący kompaktowy baner gratulacji nad bębnami */
+        @keyframes bannerGlow {
+            0%, 100% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.25), inset 0 0 12px rgba(56, 189, 248, 0.15); }
+            50% { box-shadow: 0 0 34px rgba(250, 204, 21, 0.55), inset 0 0 18px rgba(56, 189, 248, 0.3); }
+        }
+        .win-banner-glow {
+            animation: bannerGlow 2s ease-in-out infinite, popInWinner 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes winnerPulse {
+            from {
+                box-shadow:
+                    inset 0 18px 24px -6px rgba(2, 8, 32, 0.85),
+                    inset 0 -18px 24px -6px rgba(2, 8, 32, 0.85),
+                    0 0 30px rgba(250, 204, 21, 0.35);
+            }
+            to {
+                box-shadow:
+                    inset 0 18px 24px -6px rgba(2, 8, 32, 0.85),
+                    inset 0 -18px 24px -6px rgba(2, 8, 32, 0.85),
+                    0 0 55px rgba(250, 204, 21, 0.65),
+                    0 0 25px rgba(56, 189, 248, 0.55);
+            }
+        }
+
+        /* Pasek podświetlający środkowy wiersz */
+        .reel-center-highlight {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 76px;
+            transform: translateY(-50%);
+            background: linear-gradient(90deg, rgba(40, 169, 224, 0.12), rgba(56, 189, 248, 0.22), rgba(40, 169, 224, 0.12));
+            border-top: 1px solid rgba(56, 189, 248, 0.55);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.55);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .reel-window.stopped-win .reel-center-highlight {
+            background: linear-gradient(90deg, rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0.28), rgba(250, 204, 21, 0.12));
+            border-top: 2px solid rgba(250, 204, 21, 0.85);
+            border-bottom: 2px solid rgba(250, 204, 21, 0.85);
+        }
+
+        /* Wskaźniki trójkątne po bokach bębna */
+        .reel-pointer-left,
+        .reel-pointer-right {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 11px solid transparent;
+            border-bottom: 11px solid transparent;
+            z-index: 10;
+            filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.8));
+            pointer-events: none;
+        }
+        .reel-pointer-left {
+            left: -2px;
+            border-left: 16px solid #ff5e3a;
+        }
+        .reel-pointer-right {
+            right: -2px;
+            border-right: 16px solid #ff5e3a;
+        }
+
+        .reel-track {
+            position: relative;
+            will-change: transform;
+            z-index: 1;
+        }
+
+        .reel-item {
+            height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 18px;
+            font-weight: 800;
+            font-size: 1.35rem;
+            letter-spacing: 0.01em;
+            color: rgba(255, 255, 255, 0.88);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Gradient głębi na górze i dole */
+        .reel-fade-top,
+        .reel-fade-bottom {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 68px;
+            pointer-events: none;
+            z-index: 4;
+        }
+        .reel-fade-top {
+            top: 0;
+            background: linear-gradient(180deg, rgba(2, 8, 32, 0.96) 0%, rgba(2, 8, 32, 0) 100%);
+        }
+        .reel-fade-bottom {
+            bottom: 0;
+            background: linear-gradient(0deg, rgba(2, 8, 32, 0.96) 0%, rgba(2, 8, 32, 0) 100%);
+        }
+
+        /* Animacja przycisku głównego */
+        .btn-spin {
+            background: linear-gradient(135deg, #ef4444 0%, #ff5e3a 55%, #f97316 100%);
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .btn-spin:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(255, 94, 58, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+        .btn-spin:active:not(:disabled) {
+            transform: translateY(1px) scale(0.99);
+        }
+        .btn-spin:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            filter: grayscale(0.25);
+        }
+
+        /* Animacja pojawiania się zwycięzców */
+        @keyframes popInWinner {
+            0% {
+                opacity: 0;
+                transform: scale(0.7) translateY(20px);
+            }
+            70% {
+                opacity: 1;
+                transform: scale(1.05) translateY(-4px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .winner-card-anim {
+            animation: popInWinner 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        /* Efekt błysku */
+        @keyframes shimmerText {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        .text-shimmer {
+            background: linear-gradient(90deg, #ffffff 0%, #38bdf8 30%, #facc15 50%, #38bdf8 70%, #ffffff 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: shimmerText 5s linear infinite;
+        }
+
+        /* Tryb pełnoekranowy / prezentacji */
+        body.presentation-mode #participants-panel,
+        body.presentation-mode #history-section,
+        body.presentation-mode #footer-section {
+            display: none !important;
+        }
+        body.presentation-mode #main-layout {
+            grid-template-columns: 1fr !important;
+            max-width: 1200px !important;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        body.presentation-mode #machine-section {
+            padding: 2.25rem !important;
+        }
+        body.presentation-mode .reel-item {
+            font-size: 1.75rem;
+        }
+        body.presentation-mode #hero-title {
+            font-size: clamp(2.4rem, 5vw, 4.2rem);
+        }
+
+        /* Błysk ekranu przy zatrzymaniu */
+        #flash-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 45;
+            opacity: 0;
+            background: radial-gradient(circle, rgba(250, 204, 21, 0.35) 0%, rgba(56, 189, 248, 0.25) 45%, transparent 75%);
+            transition: opacity 0.25s ease;
+        }
+        #flash-overlay.flash {
+            opacity: 1;
+            transition: opacity 0.05s ease;
+        }
+
+        /* Canvas dla konfetti */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="bg-grid-pattern antialiased selection:bg-polczat-sky selection:text-white">
+    <!-- Canvas konfetti -->
+    <canvas id="confetti-canvas"></canvas>
+    <!-- Delikatny błysk przy zatrzymaniu bębna -->
+    <div id="flash-overlay"></div>
+
+    <!-- Kontener na powiadomienia Toast -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- Górny pasek nawigacji -->
+    <header class="w-full border-b border-polczat-cyan/15 bg-polczat-deep/70 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+            <!-- Oryginalne logo Polczat.pl w SVG -->
+            <div class="flex items-center gap-3 select-none">
+                <div class="relative w-12 h-11 sm:w-14 sm:h-12 flex items-center justify-center">
+                    <svg viewBox="0 0 110 85" class="w-full h-full drop-shadow-[0_4px_12px_rgba(40,169,224,0.4)]" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Polczat.pl">
+                        <!-- Tylny błękitny dymek -->
+                        <path d="M63 10 C83 10, 99 24, 99 42 C99 50, 95 58, 89 63 L95 76 L78 69 C73 71, 68 72, 63 72 C43 72, 27 58, 27 42 C27 24, 43 10, 63 10 Z"
+                              fill="url(#bubbleCyan)" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+                        <!-- Przedni granatowy/ciemnoniebieski dymek -->
+                        <path d="M44 21 C63 21, 78 34, 78 50 C78 66, 63 79, 44 79 C38 79, 32 78, 27 75 L12 81 L18 68 C13 63, 10 57, 10 50 C10 34, 25 21, 44 21 Z"
+                              fill="url(#bubbleNavy)" stroke="#38bdf8" stroke-width="2.8" stroke-linejoin="round"/>
+                        <!-- Subtelny błysk na przednim dymku -->
+                        <path d="M27 36 C33 30, 44 28, 53 31" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linecap="round"/>
+                        <defs>
+                            <linearGradient id="bubbleCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0ea5e9"/>
+                            </linearGradient>
+                            <linearGradient id="bubbleNavy" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#1e40af"/>
+                                <stop offset="100%" stop-color="#061854"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="flex flex-col leading-tight">
+                    <span class="font-display font-bold text-xl sm:text-2xl tracking-tight text-white">
+                        polczat<span class="text-polczat-cyan">.pl</span>
+                    </span>
+                    <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-polczat-cyan/80">
+                        Generator Losowań VIP
+                    </span>
+                </div>
+            </div>
+
+            <!-- Przyciski po prawej stronie -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Przycisk dźwięku -->
+                <button id="sound-toggle-btn" type="button"
+                        class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-polczat-navy/80 hover:bg-polczat-blue border border-polczat-cyan/30 text-sm font-semibold text-white transition cursor-pointer"
+                        title="Włącz / wyłącz dźwięki">
+                    <span id="sound-icon" class="text-base">🔊</span>
+                    <span class="hidden sm:inline" id="sound-label">Dźwięk: Wł.</span>
+                </button>
+
+                <!-- Przycisk pełnego ekranu -->
+                <button id="fullscreen-btn" type="button"
+                        class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-polczat-sky/20 hover:bg-polczat-sky/35 border border-polczat-cyan/50 text-sm font-bold text-polczat-cyan hover:text-white transition cursor-pointer shadow-lg">
+                    <span id="fullscreen-icon">⛶</span>
+                    <span id="fullscreen-label">PEŁNY EKRAN</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Główna zawartość aplikacji -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <!-- Główny nagłówek (wyśrodkowany) -->
+        <section class="text-center mb-8 sm:mb-10">
+            <h1 id="hero-title" class="font-display font-black text-3xl sm:text-5xl lg:text-6xl tracking-tight mb-3 text-shimmer">
+                💎 LOSOWANIE VIP 💎
+            </h1>
+            <p class="text-xs sm:text-sm md:text-base font-bold uppercase tracking-[0.2em] text-polczat-cyan/90 mb-4">
+                COTYGODNIOWE LOSOWANIE DLA AKTYWNYCH UŻYTKOWNIKÓW POLCZAT
+            </p>
+            <div class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-polczat-accent/20 via-polczat-coral/25 to-polczat-accent/20 border border-polczat-coral/50 shadow-[0_0_20px_rgba(255,94,58,0.25)]">
+                <span class="text-sm sm:text-base font-bold text-white">
+                    🎁 Do wygrania ranga <span class="text-polczat-gold">VIP na 7 dni!</span>
+                </span>
+            </div>
+        </section>
+
+        <!-- Główny układ: Maszyna losująca + Panel uczestników -->
+        <div id="main-layout" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- SEKCJA MASZYNY LOSUJĄCEJ (szersza kolumna) -->
+            <section id="machine-section" class="lg:col-span-8 glass-card rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+                <!-- Dekoracyjna poświata -->
+                <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[220px] bg-polczat-sky/20 blur-[90px] rounded-full pointer-events-none"></div>
+
+                <!-- Nagłówek maszyny + szybkie statystyki -->
+                <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]"></span>
+                        <h2 class="font-display font-bold text-lg sm:text-xl text-white tracking-wide">
+                            AUTOMAT LOSUJĄCY
+                        </h2>
+                    </div>
+
+                    <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                        <span class="px-3 py-1 rounded-full bg-polczat-deep/70 border border-polczat-cyan/30 text-polczat-cyan">
+                            W puli: <strong id="machine-pool-count" class="text-white ml-1">0</strong>
+                        </span>
+                        <span class="px-3 py-1 rounded-full bg-polczat-deep/70 border border-polczat-gold/35 text-polczat-gold">
+                            Zwycięzców: <strong id="machine-winners-count" class="text-white ml-1">2</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Kontener na dynamiczne kolumny (bębny) -->
+                <div id="win-banner" class="hidden relative z-10 mb-5 px-4 py-3 rounded-2xl text-center bg-gradient-to-r from-polczat-navy/95 via-polczat-blue/90 to-polczat-navy/95 border border-polczat-gold/70 win-banner-glow">
+                    <div class="font-display font-black text-base sm:text-xl tracking-wide text-polczat-gold drop-shadow-[0_0_12px_rgba(250,204,21,0.55)]">
+                        🏆 GRATULACJE! SZCZĘŚLIWCY TEGO TYGODNIA!
+                    </div>
+                </div>
+
+                <div id="reels-container" class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 mb-7">
+                    <!-- Generowane dynamicznie w JavaScript -->
+                </div>
+
+                <!-- Przycisk LOSUJ -->
+                <div class="relative z-10 flex flex-col items-center gap-3">
+                    <button id="spin-btn" type="button"
+                            class="btn-spin w-full sm:w-auto min-w-[280px] sm:min-w-[340px] px-8 py-4 sm:py-5 rounded-2xl text-white font-display font-black text-lg sm:text-xl tracking-wide uppercase flex items-center justify-center gap-3 cursor-pointer">
+                        <span class="text-2xl">🎰</span>
+                        <span id="spin-btn-text">LOSUJ SZCZĘŚLIWCÓW!</span>
+                    </button>
+                    <p id="spin-status-text" class="text-xs sm:text-sm text-polczat-cyan/80 min-h-[20px] font-medium text-center">
+                        Gotowy do losowania! Kliknij przycisk powyżej, aby zakręcić bębnami.
+                    </p>
+
+                    <!-- Kompaktowe przyciski akcji wyświetlane bezpośrednio pod przyciskiem losowania (bez przewijania) -->
+                    <div id="quick-actions-bar" class="hidden flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 pt-2">
+                        <button id="copy-results-btn" type="button"
+                                class="px-4 py-2 rounded-xl bg-polczat-sky hover:bg-polczat-cyan text-polczat-deep font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer shadow-lg">
+                            📋 Kopiuj wyniki
+                        </button>
+                        <button id="remove-winners-btn" type="button"
+                                class="px-4 py-2 rounded-xl bg-polczat-accent/20 hover:bg-polczat-accent/35 border border-polczat-accent/50 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+                            🗑️ Usuń zwycięzców z puli
+                        </button>
+                        <button id="reset-results-btn" type="button"
+                                class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+                            ↺ Resetuj wyniki
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANEL ZARZĄDZANIA UCZESTNIKAMI -->
+            <aside id="participants-panel" class="lg:col-span-4 glass-card rounded-3xl p-5 sm:p-6 flex flex-col gap-5">
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                    <div>
+                        <h2 class="font-display font-bold text-lg text-white">Lista uczestników</h2>
+                        <p class="text-xs text-slate-300">Edytowalna przed każdym losowaniem</p>
+                    </div>
+                    <span id="participant-count-badge" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-polczat-accent to-polczat-coral text-white font-black text-sm shadow-lg">
+                        0
+                    </span>
+                </div>
+
+                <!-- Ustawienie liczby zwycięzców -->
+                <div class="flex items-center justify-between gap-3 bg-polczat-deep/60 border border-polczat-cyan/20 rounded-2xl p-3">
+                    <label for="winner-count-select" class="text-sm font-semibold text-slate-200">
+                        Liczba zwycięzców:
+                    </label>
+                    <select id="winner-count-select"
+                            class="bg-polczat-navy border border-polczat-cyan/40 text-white font-bold text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-polczat-cyan cursor-pointer">
+                        <option value="1">1 osoba</option>
+                        <option value="2" selected>2 osoby (domyślnie)</option>
+                        <option value="3">3 osoby</option>
+                        <option value="4">4 osoby</option>
+                        <option value="5">5 osób</option>
+                    </select>
+                </div>
+
+                <!-- Ręczne dodawanie pojedynczego nicku -->
+                <form id="add-single-form" class="flex gap-2">
+                    <input id="single-nick-input" type="text" maxlength="32" placeholder="Dodaj pojedynczy nick..."
+                           class="flex-1 min-w-0 bg-polczat-deep/80 border border-polczat-cyan/30 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-polczat-cyan focus:ring-2 focus:ring-polczat-cyan/30">
+                    <button type="submit"
+                            class="px-4 py-2.5 rounded-xl bg-polczat-sky hover:bg-polczat-cyan text-polczat-deep font-bold text-sm transition cursor-pointer shrink-0">
+                        Dodaj
+                    </button>
+                </form>
+
+                <!-- Duże pole tekstowe do wklejania listy -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between text-xs text-slate-300">
+                        <label for="bulk-textarea" class="font-semibold">Wklej listę (1 nick w linii):</label>
+                        <span class="text-polczat-cyan/80">Auto-usuwanie duplikatów</span>
+                    </div>
+                    <textarea id="bulk-textarea" rows="5"
+                              placeholder="Wklej nicki tutaj, każdy w osobnej linii..."
+                              class="w-full bg-polczat-deep/80 border border-polczat-cyan/25 rounded-2xl p-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-polczat-cyan focus:ring-2 focus:ring-polczat-cyan/25 resize-y"></textarea>
+                    <button id="update-list-btn" type="button"
+                            class="w-full py-2.5 rounded-xl bg-polczat-blue hover:bg-polczat-sky text-white hover:text-polczat-deep border border-polczat-cyan/40 font-bold text-sm transition cursor-pointer">
+                        Zaktualizuj listę z pola tekstowego
+                    </button>
+                </div>
+
+                <!-- Lista aktywnych uczestników jako tagi z przyciskiem X -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
+                            Aktywna pula (<span id="tags-count">0</span>)
+                        </span>
+                        <button id="clear-all-btn" type="button"
+                                class="text-xs font-semibold text-polczat-coral hover:text-red-400 transition cursor-pointer">
+                            Wyczyść całą listę
+                        </button>
+                    </div>
+                    <div id="participants-tags"
+                         class="max-h-[210px] overflow-y-auto p-2.5 rounded-2xl bg-polczat-deep/70 border border-white/10 flex flex-wrap gap-2">
+                        <!-- Tagi generowane w JS -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- HISTORIA OSTATNICH LOSOWAŃ -->
+        <section id="history-section" class="mt-8 glass-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-white/10">
+                <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                    <span>📜</span> Historia ostatnich losowań (bieżąca sesja)
+                </h2>
+                <button id="clear-history-btn" type="button"
+                        class="text-xs font-semibold text-slate-400 hover:text-polczat-coral transition cursor-pointer">
+                    Wyczyść historię
+                </button>
+            </div>
+            <div id="history-list" class="flex flex-col gap-2.5 text-sm text-slate-300">
+                <p class="text-slate-400 italic text-center py-3">Brak losowań w tej sesji. Zakręć bębnami, aby zobaczyć historię!</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Stopka -->
+    <footer id="footer-section" class="mt-10 pb-8 px-4 text-center">
+        <p class="text-sm sm:text-base font-display font-bold tracking-wide text-polczat-cyan/90">
+            POLCZAT.PL – TU SZCZĘŚCIE KRĘCI SIĘ CO TYDZIEŃ! 💙
+        </p>
+        <p class="text-xs text-slate-400 mt-1">
+            Wszystkie losowania odbywają się w 100% lokalnie w Twojej przeglądarce • Zero rejestracji, pełna losowość.
+        </p>
+    </footer>
+
+    <!-- LOGIKA APLIKACJI -->
+    <script>
+        (() => {
+            // Domyślna lista przykładowych nicków z polskiego czatu
+            const DEFAULT_NICKS = [
+                'KrólowaNocy_PL',
+                'Marek_Warszawa',
+                'BłękitnaFala',
+                'Kasia_94',
+                'WilkStepowy',
+                'Angelika_VIP',
+                'TomekZPolczatu',
+                'Młody_Kraków',
+                'Gwiazdka88',
+                'SzybkiLopez',
+                'NocnyMarek',
+                'Róża_Północy',
+                'Dj_Vibe_PL',
+                'Słoneczko_22',
+                'KapitanŻbik',
+                'Oliwia_Chmura'
+            ];
+
+            // Stan aplikacji
+            let participants = [];
+            let winnerCount = 2;
+            let lastWinners = [];
+            let history = [];
+            let isSpinning = false;
+            let soundEnabled = true;
+            let audioCtx = null;
+
+            const ITEM_HEIGHT = 76; // wysokość pojedynczego wiersza w bębnie (px)
+
+            // Elementy DOM
+            const bulkTextarea = document.getElementById('bulk-textarea');
+            const updateListBtn = document.getElementById('update-list-btn');
+            const addSingleForm = document.getElementById('add-single-form');
+            const singleNickInput = document.getElementById('single-nick-input');
+            const participantsTags = document.getElementById('participants-tags');
+            const participantCountBadge = document.getElementById('participant-count-badge');
+            const tagsCount = document.getElementById('tags-count');
+            const machinePoolCount = document.getElementById('machine-pool-count');
+            const machineWinnersCount = document.getElementById('machine-winners-count');
+            const clearAllBtn = document.getElementById('clear-all-btn');
+            const winnerCountSelect = document.getElementById('winner-count-select');
+            const reelsContainer = document.getElementById('reels-container');
+            const spinBtn = document.getElementById('spin-btn');
+            const spinBtnText = document.getElementById('spin-btn-text');
+            const spinStatusText = document.getElementById('spin-status-text');
+            const winBanner = document.getElementById('win-banner');
+            const quickActionsBar = document.getElementById('quick-actions-bar');
+            const copyResultsBtn = document.getElementById('copy-results-btn');
+            const removeWinnersBtn = document.getElementById('remove-winners-btn');
+            const resetResultsBtn = document.getElementById('reset-results-btn');
+            const historyList = document.getElementById('history-list');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            const soundToggleBtn = document.getElementById('sound-toggle-btn');
+            const soundIcon = document.getElementById('sound-icon');
+            const soundLabel = document.getElementById('sound-label');
+            const fullscreenBtn = document.getElementById('fullscreen-btn');
+            const fullscreenLabel = document.getElementById('fullscreen-label');
+            const flashOverlay = document.getElementById('flash-overlay');
+            const toastContainer = document.getElementById('toast-container');
+
+            // ---------------------------------------------------------
+            // POWIADOMIENIA TOAST (zamiast alert())
+            // ---------------------------------------------------------
+            function showToast(message, type = 'info') {
+                const toast = document.createElement('div');
+                const colorMap = {
+                    success: 'border-emerald-400/60 bg-emerald-950/90 text-emerald-100',
+                    error: 'border-red-400/60 bg-red-950/90 text-red-100',
+                    warning: 'border-amber-400/60 bg-amber-950/90 text-amber-100',
+                    info: 'border-polczat-cyan/60 bg-polczat-navy/95 text-white'
+                };
+                toast.className = `px-4 py-3 rounded-2xl border backdrop-blur-md shadow-2xl text-sm font-semibold flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-3 ${colorMap[type] || colorMap.info}`;
+                toast.textContent = message;
+                toastContainer.appendChild(toast);
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('opacity-0', 'translate-y-3');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3200);
+            }
+
+            // ---------------------------------------------------------
+            // WEB AUDIO API (syntezowane dźwięki bez plików zewnętrznych)
+            // ---------------------------------------------------------
+            function ensureAudio() {
+                if (!soundEnabled) return null;
+                try {
+                    if (!audioCtx) {
+                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContextClass) {
+                            audioCtx = new AudioContextClass();
+                        }
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    return audioCtx;
+                } catch {
+                    return null;
+                }
+            }
+
+            function playTickSound() {
+                const ctx = ensureAudio();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.045);
+            }
+
+            function playStopSound() {
+                const ctx = ensureAudio();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(380, now);
+                osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+
+            function playWinFanfare() {
+                const ctx = ensureAudio();
+                if (!ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+                notes.forEach((freq, idx) => {
+                    const start = ctx.currentTime + idx * 0.11;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = idx === notes.length - 1 ? 'triangle' : 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.12, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.6);
+                });
+            }
+
+            // ---------------------------------------------------------
+            // KONFETTI (HTML5 Canvas)
+            // ---------------------------------------------------------
+            const confettiCanvas = document.getElementById('confetti-canvas');
+            const cCtx = confettiCanvas.getContext('2d');
+            let confettiParticles = [];
+            let confettiAnimId = null;
+
+            function resizeConfettiCanvas() {
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeConfettiCanvas);
+            resizeConfettiCanvas();
+
+            function launchConfetti() {
+                const colors = ['#38bdf8', '#28a9e0', '#facc15', '#ffffff', '#ef4444', '#ff5e3a'];
+                confettiParticles = [];
+                for (let i = 0; i < 160; i++) {
+                    confettiParticles.push({
+                        x: Math.random() * confettiCanvas.width,
+                        y: -20 - Math.random() * confettiCanvas.height * 0.4,
+                        w: 6 + Math.random() * 8,
+                        h: 5 + Math.random() * 10,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        vx: (Math.random() - 0.5) * 5,
+                        vy: 3 + Math.random() * 5,
+                        angle: Math.random() * Math.PI * 2,
+                        vAngle: (Math.random() - 0.5) * 0.25,
+                        life: 1
+                    });
+                }
+
+                if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+                function animateConfetti() {
+                    cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    let alive = 0;
+                    for (const p of confettiParticles) {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.angle += p.vAngle;
+                        if (p.y > confettiCanvas.height * 0.75) {
+                            p.life -= 0.015;
+                        }
+                        if (p.life > 0 && p.y < confettiCanvas.height + 40) {
+                            alive++;
+                            cCtx.save();
+                            cCtx.globalAlpha = Math.max(0, p.life);
+                            cCtx.translate(p.x, p.y);
+                            cCtx.rotate(p.angle);
+                            cCtx.fillStyle = p.color;
+                            cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                            cCtx.restore();
+                        }
+                    }
+                    if (alive > 0) {
+                        confettiAnimId = requestAnimationFrame(animateConfetti);
+                    } else {
+                        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    }
+                }
+                animateConfetti();
+            }
+
+            function triggerFlash() {
+                flashOverlay.classList.add('flash');
+                setTimeout(() => flashOverlay.classList.remove('flash'), 120);
+            }
+
+            // ---------------------------------------------------------
+            // KRYPTOGRAFICZNE LOSOWANIE BEZ POWTÓRZEŃ
+            // ---------------------------------------------------------
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function secureRandomIndex(max) {
+                if (window.crypto && window.crypto.getRandomValues) {
+                    const arr = new Uint32Array(1);
+                    window.crypto.getRandomValues(arr);
+                    return arr[0] % max;
+                }
+                return Math.floor(Math.random() * max);
+            }
+
+            function pickUniqueWinners(list, count) {
+                const pool = [...list];
+                const picked = [];
+                for (let i = 0; i < count && pool.length > 0; i++) {
+                    const idx = secureRandomIndex(pool.length);
+                    picked.push(pool.splice(idx, 1)[0]);
+                }
+                return picked;
+            }
+
+            // ---------------------------------------------------------
+            // ZARZĄDZANIE LISTĄ UCZESTNIKÓW
+            // ---------------------------------------------------------
+            function parseAndDeduplicate(rawText) {
+                const lines = rawText.split(/\r?\n/);
+                const seen = new Set();
+                const unique = [];
+                let duplicatesRemoved = 0;
+
+                for (const line of lines) {
+                    const cleaned = line.trim();
+                    if (!cleaned) continue;
+                    const key = cleaned.toLowerCase();
+                    if (seen.has(key)) {
+                        duplicatesRemoved++;
+                    } else {
+                        seen.add(key);
+                        unique.push(cleaned);
+                    }
+                }
+                return { unique, duplicatesRemoved };
+            }
+
+            function syncTextareaFromParticipants() {
+                bulkTextarea.value = participants.join('\n');
+            }
+
+            function renderParticipants() {
+                const count = participants.length;
+                participantCountBadge.textContent = count;
+                tagsCount.textContent = count;
+                machinePoolCount.textContent = count;
+                machineWinnersCount.textContent = winnerCount;
+
+                participantsTags.innerHTML = '';
+                if (count === 0) {
+                    participantsTags.innerHTML = '<p class="text-xs text-slate-400 italic w-full text-center py-3">Brak uczestników. Wklej listę lub dodaj nick powyżej.</p>';
+                    return;
+                }
+
+                participants.forEach((nick, index) => {
+                    const tag = document.createElement('span');
+                    tag.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-polczat-navy/90 border border-polczat-cyan/30 text-xs font-semibold text-white hover:border-polczat-cyan transition';
+                    
+                    const text = document.createElement('span');
+                    text.textContent = nick;
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'w-4 h-4 rounded-full bg-white/10 hover:bg-polczat-accent text-slate-200 hover:text-white flex items-center justify-center text-[10px] font-bold transition cursor-pointer';
+                    removeBtn.innerHTML = '✕';
+                    removeBtn.title = `Usuń ${nick}`;
+                    removeBtn.addEventListener('click', () => {
+                        if (isSpinning) {
+                            showToast('Poczekaj do końca losowania, aby edytować listę.', 'warning');
+                            return;
+                        }
+                        participants.splice(index, 1);
+                        syncTextareaFromParticipants();
+                        renderParticipants();
+                    });
+
+                    tag.appendChild(text);
+                    tag.appendChild(removeBtn);
+                    participantsTags.appendChild(tag);
+                });
+            }
+
+            // ---------------------------------------------------------
+            // BUDOWANIE KOLUMN (BĘBNÓW) MASZYNY LOSUJĄCEJ
+            // ---------------------------------------------------------
+            function renderReels(idleLabels = null) {
+                reelsContainer.innerHTML = '';
+
+                // Dopasowanie siatki dla różnej liczby zwycięzców
+                if (winnerCount === 1) {
+                    reelsContainer.className = 'relative z-10 grid grid-cols-1 max-w-md mx-auto gap-5 sm:gap-6 mb-7';
+                } else if (winnerCount === 2) {
+                    reelsContainer.className = 'relative z-10 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 mb-7';
+                } else if (winnerCount === 3) {
+                    reelsContainer.className = 'relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 mb-7';
+                } else {
+                    reelsContainer.className = 'relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-5 mb-7';
+                }
+
+                for (let i = 0; i < winnerCount; i++) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'flex flex-col gap-2';
+
+                    const label = document.createElement('div');
+                    label.className = 'flex items-center justify-between px-1 text-xs font-bold uppercase tracking-widest text-polczat-cyan/85';
+                    label.innerHTML = `<span>💎 Zwycięzca #${i + 1}</span><span id="reel-badge-${i}" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300">Gotowy</span>`;
+
+                    const shell = document.createElement('div');
+                    shell.id = `reel-shell-${i}`;
+                    shell.className = 'reel-shell';
+
+                    const sparkles = document.createElement('div');
+                    sparkles.className = 'reel-sparkles';
+                    sparkles.innerHTML = `
+                        <span class="sparkle s1">✨</span>
+                        <span class="sparkle s2">⭐</span>
+                        <span class="sparkle s3">✨</span>
+                        <span class="sparkle s4">💫</span>
+                        <span class="sparkle s5">✦</span>
+                        <span class="sparkle s6">✦</span>
+                    `;
+
+                    const windowEl = document.createElement('div');
+                    windowEl.id = `reel-window-${i}`;
+                    windowEl.className = 'reel-window';
+
+                    const pLeft = document.createElement('div');
+                    pLeft.className = 'reel-pointer-left';
+                    const pRight = document.createElement('div');
+                    pRight.className = 'reel-pointer-right';
+                    const fadeTop = document.createElement('div');
+                    fadeTop.className = 'reel-fade-top';
+                    const fadeBottom = document.createElement('div');
+                    fadeBottom.className = 'reel-fade-bottom';
+                    const centerHighlight = document.createElement('div');
+                    centerHighlight.className = 'reel-center-highlight';
+
+                    const vipRibbon = document.createElement('div');
+                    vipRibbon.className = 'reel-vip-ribbon';
+                    vipRibbon.textContent = '👑 VIP NA 7 DNI!';
+
+                    const track = document.createElement('div');
+                    track.id = `reel-track-${i}`;
+                    track.className = 'reel-track';
+
+                    // Wyświetlenie 3 wierszy w stanie spoczynku
+                    const centerText = idleLabels && idleLabels[i] ? idleLabels[i] : '???';
+                    const prevText = participants.length > 0 ? participants[i % participants.length] : 'POLCZAT.PL';
+                    const nextText = participants.length > 1 ? participants[(i + 1) % participants.length] : 'VIP 7 DNI';
+
+                    [prevText, centerText, nextText].forEach((txt, idx) => {
+                        const item = document.createElement('div');
+                        item.className = 'reel-item';
+                        if (idx === 1 && !idleLabels) {
+                            item.classList.add('text-polczat-cyan');
+                        }
+                        item.textContent = txt;
+                        track.appendChild(item);
+                    });
+
+                    track.style.transform = 'translateY(0px)';
+                    windowEl.append(pLeft, pRight, fadeTop, fadeBottom, centerHighlight, vipRibbon, track);
+                    shell.append(sparkles, windowEl);
+                    wrapper.append(label, shell);
+                    reelsContainer.appendChild(wrapper);
+                }
+            }
+
+            // ---------------------------------------------------------
+            // ANIMACJA POJEDYNCZEGO BĘBNA (ease-out + requestAnimationFrame)
+            // ---------------------------------------------------------
+            function spinReel(reelIndex, winnerNick, durationMs) {
+                return new Promise((resolve) => {
+                    const shellEl = document.getElementById(`reel-shell-${reelIndex}`);
+                    const windowEl = document.getElementById(`reel-window-${reelIndex}`);
+                    const track = document.getElementById(`reel-track-${reelIndex}`);
+                    const badge = document.getElementById(`reel-badge-${reelIndex}`);
+
+                    if (shellEl) shellEl.classList.remove('won');
+                    windowEl.classList.remove('stopped-win');
+                    windowEl.classList.add('active-spin');
+                    if (badge) {
+                        badge.textContent = 'Losuję...';
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-polczat-sky/25 text-polczat-cyan animate-pulse';
+                    }
+
+                    // Generujemy długą sekwencję nicków kończącą się na zwycięzcy
+                    const totalSteps = 34 + reelIndex * 10;
+                    track.innerHTML = '';
+                    const sequence = [];
+
+                    for (let i = 0; i < totalSteps; i++) {
+                        sequence.push(participants[secureRandomIndex(participants.length)]);
+                    }
+                    // Zwycięzca wyląduje idealnie na środkowym wierszu
+                    sequence.push(winnerNick);
+                    sequence.push(participants[secureRandomIndex(participants.length)]);
+
+                    sequence.forEach((nick) => {
+                        const item = document.createElement('div');
+                        item.className = 'reel-item';
+                        item.textContent = nick;
+                        track.appendChild(item);
+                    });
+
+                    // Przesunięcie końcowe tak, by element o indeksie totalSteps był w środku (wiersz 1)
+                    const targetOffset = (totalSteps - 1) * ITEM_HEIGHT;
+                    const startTime = performance.now();
+                    let lastTickIndex = -1;
+
+                    // Funkcja zwalniania easeOutQuint dla budowania napięcia
+                    function easeOutQuint(t) {
+                        return 1 - Math.pow(1 - t, 5);
+                    }
+
+                    function step(now) {
+                        const elapsed = now - startTime;
+                        const progress = Math.min(elapsed / durationMs, 1);
+                        const eased = easeOutQuint(progress);
+                        const currentOffset = eased * targetOffset;
+
+                        track.style.transform = `translateY(-${currentOffset}px)`;
+
+                        const currentTick = Math.floor(currentOffset / ITEM_HEIGHT);
+                        if (currentTick !== lastTickIndex && progress < 0.99) {
+                            lastTickIndex = currentTick;
+                            playTickSound();
+                        }
+
+                        if (progress < 1) {
+                            requestAnimationFrame(step);
+                        } else {
+                            // Bęben zatrzymany!
+                            track.style.transform = `translateY(-${targetOffset}px)`;
+                            windowEl.classList.remove('active-spin');
+                            windowEl.classList.add('stopped-win');
+                            if (shellEl) shellEl.classList.add('won');
+                            if (badge) {
+                                badge.textContent = 'WYGRANA! 👑';
+                                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-polczat-gold/25 text-polczat-gold font-extrabold';
+                            }
+                            const winnerItem = track.children[totalSteps];
+                            if (winnerItem) {
+                                winnerItem.textContent = `💎 ${winnerNick}`;
+                                winnerItem.classList.add('winner-nick-pop');
+                            }
+                            playStopSound();
+                            triggerFlash();
+                            resolve();
+                        }
+                    }
+
+                    requestAnimationFrame(step);
+                });
+            }
+
+            // ---------------------------------------------------------
+            // URUCHOMIENIE LOSOWANIA
+            // ---------------------------------------------------------
+            async function startDraw() {
+                if (isSpinning) return;
+
+                if (participants.length === 0) {
+                    showToast('Dodaj uczestników do listy przed rozpoczęciem losowania!', 'error');
+                    return;
+                }
+                if (participants.length < winnerCount) {
+                    showToast(`Masz tylko ${participants.length} uczestników, a liczba zwycięzców to ${winnerCount}.`, 'warning');
+                    return;
+                }
+
+                isSpinning = true;
+                spinBtn.disabled = true;
+                spinBtnText.textContent = 'LOSOWANIE W TRWANIU...';
+                spinStatusText.textContent = 'Bębny się kręcą... Kto dzisiaj zgarnie VIP na 7 dni?';
+                winBanner.classList.add('hidden');
+                quickActionsBar.classList.add('hidden');
+                ensureAudio();
+
+                // Wybór unikalnych zwycięzców
+                const winners = pickUniqueWinners(participants, winnerCount);
+                lastWinners = winners;
+
+                // Budujemy świeże bębny i uruchamiamy wszystkie z rosnącym opóźnieniem zatrzymania
+                renderReels();
+
+                const spinPromises = winners.map((winnerNick, idx) => {
+                    const duration = 3400 + idx * 1700; // pierwsza kolumna 3.4s, druga 5.1s, itd.
+                    return spinReel(idx, winnerNick, duration);
+                });
+
+                await Promise.all(spinPromises);
+
+                // Zakończenie losowania – zawsze przywracamy stan UI
+                try {
+                    winBanner.classList.remove('hidden');
+                    quickActionsBar.classList.remove('hidden');
+                    addToHistory(winners);
+                } catch (e) {
+                    console.error('Błąd aktualizacji historii:', e);
+                }
+
+                try {
+                    playWinFanfare();
+                } catch (e) {}
+
+                try {
+                    launchConfetti();
+                } catch (e) {}
+
+                isSpinning = false;
+                spinBtn.disabled = false;
+                spinBtnText.textContent = 'LOSUJ SZCZĘŚLIWCÓW!';
+                spinStatusText.textContent = 'Gratulacje dla zwycięzców! Możesz skopiować wyniki poniżej.';
+            }
+
+            // ---------------------------------------------------------
+            // HISTORIA LOSOWAŃ
+            // ---------------------------------------------------------
+            function addToHistory(winners) {
+                const time = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                history.unshift({ time, winners: [...winners] });
+                if (history.length > 10) history.pop();
+                renderHistory();
+            }
+
+            function renderHistory() {
+                if (history.length === 0) {
+                    historyList.innerHTML = '<p class="text-slate-400 italic text-center py-3">Brak losowań w tej sesji. Zakręć bębnami, aby zobaczyć historię!</p>';
+                    return;
+                }
+                historyList.innerHTML = '';
+                history.forEach((entry, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-polczat-deep/65 border border-white/10';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-polczat-navy text-polczat-cyan border border-polczat-cyan/30">
+                                #${history.length - idx} • ${entry.time}
+                            </span>
+                            <span class="font-bold text-white text-sm">
+                                ${entry.winners.map(w => `💎 ${escapeHtml(w)}`).join(' &nbsp;•&nbsp; ')}
+                            </span>
+                        </div>
+                        <span class="text-xs font-bold text-polczat-gold">👑 VIP 7 DNI</span>
+                    `;
+                    historyList.appendChild(row);
+                });
+            }
+
+            // ---------------------------------------------------------
+            // OBSŁUGA ZDARZEŃ
+            // ---------------------------------------------------------
+            updateListBtn.addEventListener('click', () => {
+                if (isSpinning) return;
+                const { unique, duplicatesRemoved } = parseAndDeduplicate(bulkTextarea.value);
+                participants = unique;
+                syncTextareaFromParticipants();
+                renderParticipants();
+                renderReels();
+                if (duplicatesRemoved > 0) {
+                    showToast(`Zaktualizowano! Liczba uczestników: ${unique.length} (usunięto duplikatów: ${duplicatesRemoved}).`, 'info');
+                } else {
+                    showToast(`Lista zaktualizowana! Liczba uczestników: ${unique.length}.`, 'success');
+                }
+            });
+
+            addSingleForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (isSpinning) return;
+                const nick = singleNickInput.value.trim();
+                if (!nick) return;
+                const exists = participants.some(p => p.toLowerCase() === nick.toLowerCase());
+                if (exists) {
+                    showToast(`Nick „${nick}” jest już na liście!`, 'warning');
+                    return;
+                }
+                participants.push(nick);
+                singleNickInput.value = '';
+                syncTextareaFromParticipants();
+                renderParticipants();
+                showToast(`Dodano: ${nick}`, 'success');
+            });
+
+            clearAllBtn.addEventListener('click', () => {
+                if (isSpinning) return;
+                participants = [];
+                syncTextareaFromParticipants();
+                renderParticipants();
+                renderReels();
+                showToast('Wyczyszczono całą listę uczestników.', 'info');
+            });
+
+            winnerCountSelect.addEventListener('change', (e) => {
+                if (isSpinning) {
+                    e.target.value = String(winnerCount);
+                    return;
+                }
+                winnerCount = parseInt(e.target.value, 10) || 2;
+                machineWinnersCount.textContent = winnerCount;
+                winBanner.classList.add('hidden');
+                quickActionsBar.classList.add('hidden');
+                renderReels();
+            });
+
+            spinBtn.addEventListener('click', startDraw);
+
+            copyResultsBtn.addEventListener('click', () => {
+                if (lastWinners.length === 0) return;
+                const lines = [
+                    '🏆 GRATULACJE! 🏆',
+                    'SZCZĘŚLIWCY TEGO TYGODNIA NA POLCZAT.PL:',
+                    ...lastWinners.map(nick => `💎 ${nick} – 👑 VIP NA 7 DNI!`),
+                    'POLCZAT.PL – TU SZCZĘŚCIE KRĘCI SIĘ CO TYDZIEŃ! 💙'
+                ];
+                const text = lines.join('\n');
+
+                // Użycie execCommand dla pełnej kompatybilności w iframe
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                document.body.appendChild(temp);
+                temp.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Wyniki skopiowane do schowka!', 'success');
+                } catch {
+                    showToast('Nie udało się skopiować wyników.', 'error');
+                }
+                document.body.removeChild(temp);
+            });
+
+            removeWinnersBtn.addEventListener('click', () => {
+                if (isSpinning || lastWinners.length === 0) return;
+                const winSet = new Set(lastWinners.map(w => w.toLowerCase()));
+                const before = participants.length;
+                participants = participants.filter(p => !winSet.has(p.toLowerCase()));
+                const removed = before - participants.length;
+                syncTextareaFromParticipants();
+                renderParticipants();
+                showToast(`Usunięto ${removed} zwycięzców z puli.`, 'info');
+            });
+
+            resetResultsBtn.addEventListener('click', () => {
+                if (isSpinning) return;
+                lastWinners = [];
+                winBanner.classList.add('hidden');
+                quickActionsBar.classList.add('hidden');
+                renderReels();
+                spinStatusText.textContent = 'Wyniki zresetowane. Gotowy do kolejnego losowania!';
+            });
+
+            clearHistoryBtn.addEventListener('click', () => {
+                history = [];
+                renderHistory();
+                showToast('Historia losowań została wyczyszczona.', 'info');
+            });
+
+            // Przełącznik dźwięku
+            soundToggleBtn.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+                soundLabel.textContent = soundEnabled ? 'Dźwięk: Wł.' : 'Dźwięk: Wył.';
+            });
+
+            // Tryb pełnoekranowy / prezentacji
+            function toggleFullscreen() {
+                const isPresentation = document.body.classList.toggle('presentation-mode');
+                if (isPresentation) {
+                    fullscreenLabel.textContent = 'ZAMKNIJ PEŁNY EKRAN';
+                    if (document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen().catch(() => {});
+                    }
+                } else {
+                    fullscreenLabel.textContent = 'PEŁNY EKRAN';
+                    if (document.fullscreenElement && document.exitFullscreen) {
+                        document.exitFullscreen().catch(() => {});
+                    }
+                }
+            }
+
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && document.body.classList.contains('presentation-mode')) {
+                    document.body.classList.remove('presentation-mode');
+                    fullscreenLabel.textContent = 'PEŁNY EKRAN';
+                }
+            });
+
+            // Inicjalizacja aplikacji
+            participants = [...DEFAULT_NICKS];
+            syncTextareaFromParticipants();
+            renderParticipants();
+            renderReels();
+        })();
+    </script>
+</body>
+</html>
